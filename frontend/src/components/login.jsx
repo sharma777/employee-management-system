@@ -1,106 +1,156 @@
 import { useState } from "react";
 
-function Login() {
+function Login({ onLogin }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        `http://localhost:8000/auth/login?email=${encodeURIComponent(
+          email
+        )}&password=${encodeURIComponent(password)}`,
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Invalid email or password"
+        );
+      }
+
+      console.log("Login successful:", data);
+
+      // Store JWT
+      localStorage.setItem(
+        "access_token",
+        data.access_token
+      );
+
+      // Store logged-in user
+      localStorage.setItem(
+        "user",
+        JSON.stringify(data.user)
+      );
+
+      // Update App state
+      onLogin(data.user);
+
+    } catch (error) {
+      console.error("Login error:", error);
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Login failed"
+      );
+
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen w-full bg-gray-100 flex flex-col items-center">
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
 
-      {/* Logo */}
-      <div className="pt-10">
-        <div className="w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center">
-          <span className="text-white text-2xl font-bold">
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
+
+        {/* Logo */}
+        <div className="mb-8 text-center">
+
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-600 text-2xl font-bold text-white">
             EM
-          </span>
-        </div>
-      </div>
+          </div>
 
-      {/* Page Title */}
-      <div className="text-center mt-8">
-        <h1 className="text-5xl font-bold text-gray-900">
-          Employee
-        </h1>
-
-        <h1 className="text-5xl font-bold text-gray-900 mt-2">
-          Management
-        </h1>
-
-        <p className="text-lg text-gray-500 mt-6">
-          Sign in to manage your employees
-        </p>
-      </div>
-
-      {/* Login Card */}
-      <div className="w-full max-w-xl px-4 mt-10 mb-10">
-        <div className="bg-white rounded-2xl shadow-lg p-10">
-
-          <h2 className="text-3xl font-semibold text-center text-gray-900">
+          <h1 className="text-3xl font-bold text-gray-900">
             Welcome back
-          </h2>
+          </h1>
 
-          <p className="text-center text-gray-500 mt-3">
-            Please enter your details to continue.
+          <p className="mt-2 text-gray-500">
+            Sign in to manage your employees
           </p>
 
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+            {error}
+          </div>
+        )}
+
+        {/* Form */}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5"
+        >
+
           {/* Email */}
-          <div className="mt-8">
-            <label
-              htmlFor="email"
-              className="block text-gray-700 font-semibold mb-2"
-            >
+          <div>
+
+            <label className="mb-2 block font-medium text-gray-700">
               Email
             </label>
 
             <input
-              id="email"
               type="email"
-              defaultValue="admin@thinkare.com"
-              className="w-full h-14 px-4 bg-blue-50 border border-gray-300
-                         rounded-xl focus:outline-none focus:ring-2
-                         focus:ring-blue-500"
+              value={email}
+              onChange={(event) =>
+                setEmail(event.target.value)
+              }
+              placeholder="admin@123"
+              required
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
             />
+
           </div>
 
           {/* Password */}
-          <div className="mt-6">
-            <div className="flex justify-between items-center mb-2">
+          <div>
 
-              <label
-                htmlFor="password"
-                className="text-gray-700 font-semibold"
-              >
-                Password
-              </label>
-
-              <button
-                type="button"
-                className="text-blue-600 font-semibold hover:text-blue-700"
-              >
-                Forgot password?
-              </button>
-
-            </div>
+            <label className="mb-2 block font-medium text-gray-700">
+              Password
+            </label>
 
             <input
-              id="password"
               type="password"
-              defaultValue="password"
-              className="w-full h-14 px-4 bg-blue-50 border border-gray-300
-                         rounded-xl focus:outline-none focus:ring-2
-                         focus:ring-blue-500"
+              value={password}
+              onChange={(event) =>
+                setPassword(event.target.value)
+              }
+              placeholder="Enter password"
+              required
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
             />
+
           </div>
 
-          {/* Remember Me */}
-          <div className="flex items-center gap-3 mt-6">
+          {/* Remember me */}
+          <div className="flex items-center gap-2">
 
             <input
-              id="remember"
               type="checkbox"
-              className="w-5 h-5"
+              id="remember"
+              className="h-4 w-4"
             />
 
             <label
               htmlFor="remember"
-              className="text-gray-600"
+              className="text-sm text-gray-600"
             >
               Remember me
             </label>
@@ -109,21 +159,21 @@ function Login() {
 
           {/* Login */}
           <button
-            type="button"
-            className="w-full h-14 mt-8 bg-blue-600
-                       hover:bg-blue-700 text-white
-                       font-semibold text-lg rounded-xl
-                       transition duration-200"
-         onClick={() => setIsLoggedIn(true)} >
-            Sign In
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {loading
+              ? "Signing in..."
+              : "Sign In"}
           </button>
 
-          {/* Footer */}
-          <p className="text-center text-gray-500 mt-5">
-            Employee Management System
-          </p>
+        </form>
 
-        </div>
+        <p className="mt-6 text-center text-sm text-gray-500">
+          Employee Management System
+        </p>
+
       </div>
 
     </div>
