@@ -1,25 +1,44 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from jose import jwt
 from passlib.context import CryptContext
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
-from sqlalchemy import text
 
 
-router = APIRouter(prefix="/auth", tags=["Authentication"])
+router = APIRouter(
+    prefix="/auth",
+    tags=["Authentication"]
+)
+
+
+# --------------------------------
+# JWT CONFIGURATION
+# --------------------------------
 
 SECRET_KEY = "employee-management-secret-key"
+
 ALGORITHM = "HS256"
+
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
+
+
+# --------------------------------
+# PASSWORD HASHING
+# --------------------------------
 
 pwd_context = CryptContext(
     schemes=["bcrypt"],
     deprecated="auto"
 )
 
+
+# --------------------------------
+# DATABASE
+# --------------------------------
 
 def get_db():
     db = SessionLocal()
@@ -30,22 +49,41 @@ def get_db():
         db.close()
 
 
+# --------------------------------
+# PASSWORD FUNCTIONS
+# --------------------------------
+
 def hash_password(password: str):
+
     return pwd_context.hash(password)
 
 
-def verify_password(password: str, password_hash: str):
-    return pwd_context.verify(password, password_hash)
+def verify_password(
+    password: str,
+    password_hash: str
+):
 
+    return pwd_context.verify(
+        password,
+        password_hash
+    )
+
+
+# --------------------------------
+# CREATE JWT
+# --------------------------------
 
 def create_access_token(data: dict):
+
     to_encode = data.copy()
 
-    expire = datetime.utcnow() + timedelta(
+    expire = datetime.now(timezone.utc) + timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
-    to_encode.update({"exp": expire})
+    to_encode.update({
+        "exp": expire
+    })
 
     return jwt.encode(
         to_encode,
@@ -54,6 +92,10 @@ def create_access_token(data: dict):
     )
 
 
+# --------------------------------
+# REGISTER
+# --------------------------------
+
 @router.post("/register")
 def register(
     name: str,
@@ -61,25 +103,44 @@ def register(
     password: str,
     db: Session = Depends(get_db)
 ):
+
+    # Check existing user
     existing_user = db.execute(
-        text("SELECT id FROM users WHERE email = :email"),
-        {"email": email}
+        text("""
+            SELECT id
+            FROM users
+            WHERE email = :email
+        """),
+        {
+            "email": email
+        }
     ).fetchone()
 
     if existing_user:
+
         raise HTTPException(
             status_code=400,
             detail="Email already registered"
         )
 
+    # Hash password
     password_hash = hash_password(password)
 
+    # Insert user
     result = db.execute(
         text("""
             INSERT INTO users
-            (name, email, password_hash)
+            (
+                name,
+                email,
+                password_hash
+            )
             VALUES
-            (:name, :email, :password_hash)
+            (
+                :name,
+                :email,
+                :password_hash
+            )
             RETURNING id, name, email
         """),
         {
@@ -95,6 +156,7 @@ def register(
 
     return {
         "message": "User registered successfully",
+
         "user": {
             "id": user.id,
             "name": user.name,
@@ -103,41 +165,64 @@ def register(
     }
 
 
+# --------------------------------
+# LOGIN
+# --------------------------------
+
 @router.post("/login")
 def login(
     email: str,
     password: str,
     db: Session = Depends(get_db)
 ):
+
+    # Find user
     user = db.execute(
         text("""
-            SELECT id, name, email, password_hash
+            SELECT
+                id,
+                name,
+                email,
+                password_hash
             FROM users
             WHERE email = :email
         """),
-        {"email": email}
+        {
+            "email": email
+        }
     ).fetchone()
 
+    # User not found
     if not user:
+
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password"
         )
 
-    if not verify_password(password, user.password_hash):
+    # Verify password
+    if not verify_password(
+        password,
+        user.password_hash
+    ):
+
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password"
         )
 
+    # Create JWT
     access_token = create_access_token({
         "sub": str(user.id),
         "email": user.email
     })
 
     return {
+
         "access_token": access_token,
+
         "token_type": "bearer",
+
         "user": {
             "id": user.id,
             "name": user.name,
