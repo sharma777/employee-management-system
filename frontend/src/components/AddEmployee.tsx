@@ -1,4 +1,5 @@
 import { useState } from "react";
+import InputField from "./InputField";
 
 interface AddEmployeeProps {
   onEmployeeAdded: () => void;
@@ -117,25 +118,34 @@ function AddEmployee({
   };
 
   return (
-    <div className="min-h-[500px] bg-gray-100 p-8">
-
-      <div className="mx-auto max-w-2xl">
-
-        {/* Header */}
-        <div className="mb-6">
-
-          <h2 className="text-2xl font-bold text-gray-900">
-            Add New Employee
-          </h2>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Enter employee information below.
-          </p>
-
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/35">
+      <div className="flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl">
+        <div className="flex items-start justify-between border-b border-slate-100 px-7 py-7">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Add Employee</h2>
+            <p className="mt-1 text-sm text-slate-400">Fill in the details to onboard a new member</p>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="Close add employee form"
+            className="rounded-xl bg-slate-100 px-3 py-2 text-2xl leading-none text-slate-500 hover:bg-slate-200"
+          >
+            &times;
+          </button>
         </div>
 
+        <div className="flex-1 px-7 py-7">
+          <div className="mb-8 flex items-center gap-4">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600 text-2xl font-bold text-white">?</div>
+            <div>
+              <p className="text-lg font-semibold text-slate-800">New Employee</p>
+              <p className="text-sm text-slate-400">Role not set</p>
+            </div>
+          </div>
+
         {/* Form Card */}
-        <div className="rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
+        <div>
 
           {/* Error */}
           {error && (
@@ -145,121 +155,61 @@ function AddEmployee({
           )}
 
           <form
+            id="add-employee-form"
             onSubmit={handleSubmit}
             className="space-y-6"
           >
 
-            {/* Employee Name */}
-            <div>
+            <InputField
+              id="employee-name"
+              label="Employee Name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Enter employee name"
+              required
+            />
 
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Employee Name
-              </label>
+            <InputField
+              id="employee-email"
+              label="Email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="employee@example.com"
+              required
+            />
 
-              <input
-                type="text"
-                value={name}
-                onChange={(event) =>
-                  setName(event.target.value)
-                }
-                placeholder="Enter employee name"
-                required
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-              />
+            <InputField
+              id="employee-department"
+              label="Department"
+              value={department}
+              onChange={(event) => setDepartment(event.target.value)}
+              placeholder="e.g. IT, HR, Finance"
+              required
+            />
 
-            </div>
-
-            {/* Email */}
-            <div>
-
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Email
-              </label>
-
-              <input
-                type="email"
-                value={email}
-                onChange={(event) =>
-                  setEmail(event.target.value)
-                }
-                placeholder="employee@example.com"
-                required
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-              />
-
-            </div>
-
-            {/* Department */}
-            <div>
-
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Department
-              </label>
-
-              <input
-                type="text"
-                value={department}
-                onChange={(event) =>
-                  setDepartment(event.target.value)
-                }
-                placeholder="e.g. IT, HR, Finance"
-                required
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-              />
-
-            </div>
-
-            {/* Salary */}
-            <div>
-
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Salary
-              </label>
-
-              <input
-                type="number"
-                value={salary}
-                onChange={(event) =>
-                  setSalary(event.target.value)
-                }
-                placeholder="Enter salary"
-                min="0"
-                required
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-              />
-
-            </div>
-
-            {/* Buttons */}
-            <div className="flex justify-end gap-3 pt-4">
-
-              <button
-                type="button"
-                onClick={onCancel}
-                disabled={loading}
-                className="rounded-lg border border-gray-300 px-5 py-3 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                {loading
-                  ? "Adding..."
-                  : "Add Employee"}
-              </button>
-
-            </div>
+            <InputField
+              id="employee-salary"
+              label="Salary"
+              type="number"
+              value={salary}
+              onChange={(event) => setSalary(event.target.value)}
+              placeholder="Enter salary"
+              min="0"
+              required
+            />
 
           </form>
 
         </div>
-
       </div>
 
+      <div className="flex shrink-0 gap-4 border-t border-slate-100 bg-white px-7 py-5">
+        <button type="button" onClick={onCancel} disabled={loading} className="flex-1 rounded-xl border border-slate-200 px-5 py-3 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">Cancel</button>
+        <button type="submit" form="add-employee-form" disabled={loading} className="flex-1 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{loading ? "Adding..." : "✓  Add Employee"}</button>
+      </div>
+
+      </div>
     </div>
   );
 }
