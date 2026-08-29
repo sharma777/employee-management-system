@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { API_URL } from "../services/api";
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
@@ -15,7 +16,7 @@ function Login({ onLogin }) {
 
     try {
       const response = await fetch(
-        `http://localhost:8000/auth/login?email=${encodeURIComponent(
+        `${API_URL}/auth/login?email=${encodeURIComponent(
           email
         )}&password=${encodeURIComponent(password)}`,
         {
