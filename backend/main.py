@@ -33,8 +33,42 @@ app = FastAPI(
 
 
 @app.on_event("startup")
-def create_employee_field_values_table():
+def initialize_database():
     with engine.begin() as connection:
+        connection.execute(
+            text("""
+                CREATE TABLE IF NOT EXISTS users (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR NOT NULL,
+                    email VARCHAR UNIQUE NOT NULL,
+                    password_hash VARCHAR NOT NULL
+                )
+            """)
+        )
+        connection.execute(
+            text("""
+                CREATE TABLE IF NOT EXISTS employees (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR NOT NULL,
+                    email VARCHAR UNIQUE NOT NULL,
+                    department VARCHAR NOT NULL,
+                    salary DOUBLE PRECISION NOT NULL
+                )
+            """)
+        )
+        connection.execute(
+            text("""
+                CREATE TABLE IF NOT EXISTS employee_fields (
+                    id SERIAL PRIMARY KEY,
+                    field_name VARCHAR NOT NULL UNIQUE,
+                    field_type VARCHAR NOT NULL,
+                    required BOOLEAN NOT NULL DEFAULT FALSE,
+                    show_in_list BOOLEAN NOT NULL DEFAULT TRUE,
+                    active BOOLEAN NOT NULL DEFAULT TRUE,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+        )
         connection.execute(
             text("""
                 CREATE TABLE IF NOT EXISTS employee_field_values (
