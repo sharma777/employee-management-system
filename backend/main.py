@@ -13,17 +13,39 @@ from jose import JWTError, jwt
 
 from auth import router as auth_router
 
-from database import SessionLocal
+from employee_fields import router as employee_fields_router
+
+from database import SessionLocal, engine
+
+from sqlalchemy import text
 
 from models import Employee
 
-from schemas import EmployeeCreate
+from schemas import EmployeeCreate, EmployeeUpdate
+
+
 
 
 app = FastAPI(
     title="Employee Management API",
     version="1.0.0"
 )
+
+
+@app.on_event("startup")
+def create_employee_field_values_table():
+    with engine.begin() as connection:
+        connection.execute(
+            text("""
+                CREATE TABLE IF NOT EXISTS employee_field_values (
+                    id SERIAL PRIMARY KEY,
+                    employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+                    field_id INTEGER NOT NULL REFERENCES employee_fields(id) ON DELETE CASCADE,
+                    value TEXT,
+                    UNIQUE (employee_id, field_id)
+                )
+            """)
+        )
 
 
 # --------------------------------
@@ -86,7 +108,7 @@ def get_current_user(
 
 app.include_router(auth_router)
 
-
+app.include_router(employee_fields_router)
 # --------------------------------
 # CORS
 # --------------------------------
@@ -145,6 +167,92 @@ def get_employees(
 
 
 # --------------------------------
+# UPDATE EMPLOYEE
+# JWT REQUIRED
+# --------------------------------
+
+@app.put("/employees/{employee_id}")
+def update_employee(
+    employee_id: int,
+    employee: EmployeeUpdate,
+    current_user=Depends(get_current_user)
+):
+
+    db = SessionLocal()
+
+    try:
+
+        existing_employee = db.get(Employee, employee_id)
+
+        if not existing_employee:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Employee not found"
+            )
+
+        existing_employee.name = employee.name
+        existing_employee.email = employee.email
+        existing_employee.department = employee.department
+        existing_employee.salary = employee.salary
+
+        db.commit()
+        db.refresh(existing_employee)
+
+        return existing_employee
+
+    except Exception:
+
+        db.rollback()
+
+        raise
+
+    finally:
+
+        db.close()
+
+
+# --------------------------------
+# DELETE EMPLOYEE
+# JWT REQUIRED
+# --------------------------------
+
+@app.delete("/employees/{employee_id}")
+def delete_employee(
+    employee_id: int,
+    current_user=Depends(get_current_user)
+):
+
+    db = SessionLocal()
+
+    try:
+
+        existing_employee = db.get(Employee, employee_id)
+
+        if not existing_employee:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Employee not found"
+            )
+
+        db.delete(existing_employee)
+        db.commit()
+
+        return {"message": "Employee deleted successfully"}
+
+    except Exception:
+
+        db.rollback()
+
+        raise
+
+    finally:
+
+        db.close()
+
+
+
+
+# --------------------------------
 # CREATE EMPLOYEE
 # JWT REQUIRED
 # --------------------------------
@@ -159,6 +267,35 @@ def create_employee(
 
     try:
 
+        active_fields = db.execute(
+            text("""
+                SELECT id, required
+                FROM employee_fields
+                WHERE active = TRUE
+            """)
+        ).mappings().all()
+
+        active_field_ids = {field["id"] for field in active_fields}
+        unknown_field_ids = set(employee.custom_fields) - active_field_ids
+
+        if unknown_field_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="One or more custom fields are inactive or do not exist"
+            )
+
+        missing_required_field_ids = [
+            field["id"]
+            for field in active_fields
+            if field["required"] and not str(employee.custom_fields.get(field["id"], "")).strip()
+        ]
+
+        if missing_required_field_ids:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Required custom fields are missing"
+            )
+
         new_employee = Employee(
 
             name=employee.name,
@@ -172,8 +309,22 @@ def create_employee(
 
         db.add(new_employee)
 
-        db.commit()
+        db.flush()
 
+        for field_id, value in employee.custom_fields.items():
+            db.execute(
+                text("""
+                    INSERT INTO employee_field_values (employee_id, field_id, value)
+                    VALUES (:employee_id, :field_id, :value)
+                """),
+                {
+                    "employee_id": new_employee.id,
+                    "field_id": field_id,
+                    "value": str(value)
+                }
+            )
+
+        db.commit()
         db.refresh(new_employee)
 
         return new_employee
