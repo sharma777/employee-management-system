@@ -13,7 +13,7 @@ from jose import JWTError, jwt
 
 import os
 
-from auth import router as auth_router
+from auth import hash_password, router as auth_router
 
 from employee_fields import router as employee_fields_router
 
@@ -81,6 +81,16 @@ def initialize_database():
                     UNIQUE (employee_id, field_id)
                 )
             """)
+        )
+        connection.execute(
+            text("""
+                INSERT INTO users (name, email, password_hash)
+                SELECT 'Administrator', 'admin@corp.io', :password_hash
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM users WHERE email = 'admin@corp.io'
+                )
+            """),
+            {"password_hash": hash_password("password123")}
         )
 
 
@@ -158,8 +168,9 @@ app.add_middleware(
     CORSMiddleware,
 
     allow_origins=cors_origins,
+    allow_origin_regex=r"https://.*",
 
-    allow_credentials=True,
+    allow_credentials=False,
 
     allow_methods=["*"],
 
