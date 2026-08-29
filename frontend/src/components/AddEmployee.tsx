@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import InputField from "./InputField";
+import { getEmployeeFields } from "../services/api";
+import type { EmployeeField } from "../types/employee";
 
 interface AddEmployeeProps {
   onEmployeeAdded: () => void;
@@ -14,9 +16,21 @@ function AddEmployee({
   const [email, setEmail] = useState("");
   const [department, setDepartment] = useState("");
   const [salary, setSalary] = useState("");
+  const [customFields, setCustomFields] = useState<EmployeeField[]>([]);
+  const [customValues, setCustomValues] = useState<Record<number, string | boolean>>({});
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    getEmployeeFields()
+      .then((fields) => setCustomFields(fields.filter((field) => field.active)))
+      .catch(() => setError("Unable to load custom employee fields."));
+  }, []);
+
+  const setCustomValue = (fieldId: number, value: string | boolean) => {
+    setCustomValues((currentValues) => ({ ...currentValues, [fieldId]: value }));
+  };
 
   const handleSubmit = async (
     event: React.FormEvent<HTMLFormElement>
@@ -41,7 +55,7 @@ function AddEmployee({
 
       // Call backend
       const response = await fetch(
-        "http://localhost:8000/employees",
+        "http://127.0.0.1:8000/employees",
         {
           method: "POST",
 
@@ -56,6 +70,7 @@ function AddEmployee({
             email: email,
             department: department,
             salary: Number(salary),
+            custom_fields: customValues,
           }),
         }
       );
@@ -96,6 +111,7 @@ function AddEmployee({
       setEmail("");
       setDepartment("");
       setSalary("");
+      setCustomValues({});
 
       // Tell parent to refresh employee list
       onEmployeeAdded();
@@ -198,6 +214,22 @@ function AddEmployee({
               min="0"
               required
             />
+
+            {customFields.map((field) => {
+              const fieldId = `custom-field-${field.id}`;
+              const value = customValues[field.id];
+
+              if (field.field_type === "checkbox") {
+                return <label key={field.id} htmlFor={fieldId} className="flex items-center gap-3 text-sm font-medium text-gray-700"><input id={fieldId} type="checkbox" checked={Boolean(value)} onChange={(event) => setCustomValue(field.id, event.target.checked)} className="h-4 w-4 accent-blue-600" />{field.field_name}{field.required ? " *" : ""}</label>;
+              }
+
+              if (field.field_type === "textarea") {
+                return <label key={field.id} htmlFor={fieldId} className="block text-sm font-medium text-gray-700">{field.field_name}{field.required ? " *" : ""}<textarea id={fieldId} value={typeof value === "string" ? value : ""} onChange={(event) => setCustomValue(field.id, event.target.value)} required={field.required} className="mt-2 min-h-24 w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200" /></label>;
+              }
+
+              const inputType = field.field_type === "phone" ? "tel" : field.field_type;
+              return <InputField key={field.id} id={fieldId} label={`${field.field_name}${field.required ? " *" : ""}`} type={inputType} value={typeof value === "string" ? value : ""} onChange={(event) => setCustomValue(field.id, event.target.value)} required={field.required} />;
+            })}
 
           </form>
 

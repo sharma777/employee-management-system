@@ -3,6 +3,7 @@ import { useState } from "react";
 import Login from "./components/Login";
 import EmployeeList from "./components/EmployeeList";
 import AddEmployee from "./components/AddEmployee";
+import Settings from "./pages/Settings";
 
 interface User {
   id: number;
@@ -23,6 +24,7 @@ function App() {
 
   const [showAddEmployee, setShowAddEmployee] =
     useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   // -----------------------------
   // LOGIN
@@ -74,6 +76,7 @@ function App() {
       <EmployeeList
         onLogout={handleLogout}
         onAddEmployee={() => setShowAddEmployee(true)}
+        onOpenSettings={() => setShowSettings(true)}
       />
 
       {showAddEmployee && (
@@ -81,6 +84,10 @@ function App() {
           onEmployeeAdded={handleEmployeeAdded}
           onCancel={() => setShowAddEmployee(false)}
         />
+      )}
+
+      {showSettings && (
+        <Settings onClose={() => setShowSettings(false)} />
       )}
     </main>
   );
