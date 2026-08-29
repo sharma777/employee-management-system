@@ -1,6 +1,8 @@
 import type { EmployeeField, EmployeeFieldInput } from "../types/employee";
 
-const API_URL = "http://127.0.0.1:8000";
+export const API_URL = (
+  import.meta.env.VITE_API_URL || "https://employee-management-system-8mly.onrender.com"
+).replace(/\/$/, "");
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {

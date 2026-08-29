@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { API_URL } from "../services/api";
 
 function EmployeeForm() {
   const [name, setName] = useState("");
@@ -17,7 +18,7 @@ function EmployeeForm() {
     };
 
     try {
-      const response = await fetch("http://localhost:8000/employees", {
+      const response = await fetch(`${API_URL}/employees`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

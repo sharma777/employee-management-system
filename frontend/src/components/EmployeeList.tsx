@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { API_URL } from "../services/api";
 
 interface Employee {
   id: number;
@@ -33,7 +34,7 @@ function EmployeeList({ onAddEmployee, onLogout, onOpenSettings }: EmployeeListP
           onLogout();
           return;
         }
-        const response = await fetch("http://127.0.0.1:8000/employees", {
+        const response = await fetch(`${API_URL}/employees`, {
           headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
         });
         const data = await response.json();
@@ -73,7 +74,7 @@ function EmployeeList({ onAddEmployee, onLogout, onOpenSettings }: EmployeeListP
 
     try {
       const token = localStorage.getItem("access_token");
-      const response = await fetch(`http://127.0.0.1:8000/employees/${editingEmployee.id}`, { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(editingEmployee) });
+      const response = await fetch(`${API_URL}/employees/${editingEmployee.id}`, { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(editingEmployee) });
       const updatedEmployee = await response.json();
       if (!response.ok) throw new Error(updatedEmployee.detail || "Unable to update employee.");
       setEmployees((currentEmployees) => currentEmployees.map((employee) => employee.id === updatedEmployee.id ? updatedEmployee : employee));
@@ -91,7 +92,7 @@ function EmployeeList({ onAddEmployee, onLogout, onOpenSettings }: EmployeeListP
 
     try {
       const token = localStorage.getItem("access_token");
-      const response = await fetch(`http://127.0.0.1:8000/employees/${employee.id}`, { method: "DELETE", headers: { Accept: "application/json", Authorization: `Bearer ${token}` } });
+      const response = await fetch(`${API_URL}/employees/${employee.id}`, { method: "DELETE", headers: { Accept: "application/json", Authorization: `Bearer ${token}` } });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || "Unable to delete employee.");
       setEmployees((currentEmployees) => currentEmployees.filter((currentEmployee) => currentEmployee.id !== employee.id));

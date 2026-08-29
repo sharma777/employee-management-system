@@ -11,6 +11,8 @@ from fastapi.security import OAuth2PasswordBearer
 
 from jose import JWTError, jwt
 
+import os
+
 from auth import router as auth_router
 
 from employee_fields import router as employee_fields_router
@@ -147,13 +149,15 @@ app.include_router(employee_fields_router)
 # CORS
 # --------------------------------
 
+cors_origins = os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173"
+).split(",")
+
 app.add_middleware(
     CORSMiddleware,
 
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=cors_origins,
 
     allow_credentials=True,
 

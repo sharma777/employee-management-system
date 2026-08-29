@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import InputField from "./InputField";
-import { getEmployeeFields } from "../services/api";
+import { API_URL, getEmployeeFields } from "../services/api";
 import type { EmployeeField } from "../types/employee";
 
 interface AddEmployeeProps {
@@ -55,7 +55,7 @@ function AddEmployee({
 
       // Call backend
       const response = await fetch(
-        "http://127.0.0.1:8000/employees",
+        `${API_URL}/employees`,
         {
           method: "POST",
 
